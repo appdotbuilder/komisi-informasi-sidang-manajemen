@@ -1,24 +1,42 @@
 
+import { db } from '../db';
+import { disputesTable, decisionsTable } from '../db/schema';
 import { type CreateDecisionInput, type Decision } from '../schema';
+import { eq } from 'drizzle-orm';
 
-export async function createDecision(input: CreateDecisionInput): Promise<Decision> {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is creating a formal decision for a dispute case,
-    // generating a unique decision number, and setting initial status to 'draft'.
-    
+export const createDecision = async (input: CreateDecisionInput): Promise<Decision> => {
+  try {
+    // Verify the dispute exists
+    const dispute = await db.select()
+      .from(disputesTable)
+      .where(eq(disputesTable.id, input.dispute_id))
+      .execute();
+
+    if (dispute.length === 0) {
+      throw new Error(`Dispute with ID ${input.dispute_id} not found`);
+    }
+
+    // Generate unique decision number
     const decisionNumber = `PUT-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 10000)).padStart(4, '0')}`;
-    
-    return Promise.resolve({
-        id: 0, // Placeholder ID
+
+    // Insert decision record
+    const result = await db.insert(decisionsTable)
+      .values({
         dispute_id: input.dispute_id,
         decision_number: decisionNumber,
         decision_type: input.decision_type,
         decision_content: input.decision_content,
         reasoning: input.reasoning,
-        status: 'draft',
+        status: 'draft', // Default status as per schema
         decided_by: input.decided_by,
-        decision_date: input.decision_date,
-        created_at: new Date(),
-        updated_at: new Date()
-    } as Decision);
-}
+        decision_date: input.decision_date
+      })
+      .returning()
+      .execute();
+
+    return result[0];
+  } catch (error) {
+    console.error('Decision creation failed:', error);
+    throw error;
+  }
+};

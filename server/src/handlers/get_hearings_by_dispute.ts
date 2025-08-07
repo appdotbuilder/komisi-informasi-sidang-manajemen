@@ -1,9 +1,20 @@
 
+import { db } from '../db';
+import { hearingsTable } from '../db/schema';
 import { type Hearing } from '../schema';
+import { eq, asc } from 'drizzle-orm';
 
 export async function getHearingsByDispute(disputeId: number): Promise<Hearing[]> {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is fetching all hearings for a specific dispute case
-    // ordered by hearing date.
-    return [];
+  try {
+    const results = await db.select()
+      .from(hearingsTable)
+      .where(eq(hearingsTable.dispute_id, disputeId))
+      .orderBy(asc(hearingsTable.hearing_date))
+      .execute();
+
+    return results;
+  } catch (error) {
+    console.error('Failed to get hearings by dispute:', error);
+    throw error;
+  }
 }

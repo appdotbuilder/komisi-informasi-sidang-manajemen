@@ -1,9 +1,23 @@
 
+import { db } from '../db';
+import { disputesTable } from '../db/schema';
 import { type Dispute } from '../schema';
+import { eq } from 'drizzle-orm';
 
-export async function getDisputeById(id: number): Promise<Dispute | null> {
-    // This is a placeholder declaration! Real code should be implemented here.
-    // The goal of this handler is fetching a specific dispute case by ID
-    // with all related information including hearings, documents, and decisions.
-    return null;
-}
+export const getDisputeById = async (id: number): Promise<Dispute | null> => {
+  try {
+    const results = await db.select()
+      .from(disputesTable)
+      .where(eq(disputesTable.id, id))
+      .execute();
+
+    if (results.length === 0) {
+      return null;
+    }
+
+    return results[0];
+  } catch (error) {
+    console.error('Failed to fetch dispute by ID:', error);
+    throw error;
+  }
+};
